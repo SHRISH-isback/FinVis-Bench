@@ -1,0 +1,96 @@
+{
+  "cluster_id": "FINVIS-2026-003",
+  "metadata": {
+    "companies": [
+      "Microsoft",
+      "Alphabet"
+    ],
+    "source_documents": [
+      "MS_2024_3.pdf",
+      "ALPHABET_2026.pdf"
+    ],
+    "target_metrics": [
+      "Operating Income (Millions USD)"
+    ],
+    "fiscal_years": [
+      "2023",
+      "2024"
+    ]
+  },
+  "ground_truth_data": {
+    "years": [
+      "2023",
+      "2024"
+    ],
+    "microsoft_operating_income": [
+      53927,
+      62205
+    ],
+    "alphabet_operating_income": [
+      null,
+      null
+    ]
+  },
+  "turns": [
+    {
+      "turn_id": 1,
+      "type": "CROSS_DOC_AGGREGATION",
+      "user_query": "Extract and plot the Operating Income for Microsoft for the six months ended December 31, 2023 and 2024. For Alphabet, indicate that the data is not available for these periods. Display values in Millions USD.",
+      "eval_targets": {
+        "required_variables": [
+          "microsoft_operating_income",
+          "alphabet_operating_income",
+          "years"
+        ],
+        "expected_chart_type": "bar",
+        "unit_normalization": "millions"
+      }
+    },
+    {
+      "turn_id": 2,
+      "type": "STRUCTURAL_MUTATION",
+      "user_query": "Convert the chart into a line plot with markers. Use a distinct color for Microsoft's data and clearly show the missing data for Alphabet.",
+      "eval_targets": {
+        "required_variables": [
+          "microsoft_operating_income",
+          "alphabet_operating_income",
+          "years"
+        ],
+        "expected_chart_type": "line",
+        "immutable_data_lock": true
+      }
+    },
+    {
+      "turn_id": 3,
+      "type": "CONTEXT_INJECTION_QA",
+      "user_query": "Add a text annotation box over Microsoft's 2024 operating income data point reading 'Strong Growth in H2 2024' based on their Q3 2024 earnings call summary.",
+      "eval_targets": {
+        "required_variables": [
+          "microsoft_operating_income",
+          "alphabet_operating_income",
+          "years"
+        ],
+        "required_annotation_text": "Strong Growth in H2 2024",
+        "immutable_data_lock": true
+      }
+    },
+    {
+      "turn_id": 4,
+      "type": "LOCAL_SLICE_SUBSETTING",
+      "user_query": "Filter the chart view to isolate only the years where Microsoft's operating income was higher than 60,000 million USD. Keep the chart type as a line plot.",
+      "eval_targets": {
+        "required_variables": [
+          "years",
+          "microsoft_operating_income",
+          "alphabet_operating_income"
+        ],
+        "expected_years_subset": [
+          "2024"
+        ],
+        "dropped_years": [
+          "2023"
+        ]
+      }
+    }
+  ]
+}

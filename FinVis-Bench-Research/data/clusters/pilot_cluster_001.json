@@ -1,0 +1,58 @@
+{
+  "cluster_id": "FINVIS-2026-001",
+  "metadata": {
+    "companies": ["Microsoft", "Alphabet"],
+    "source_documents": ["MSFT_10K_2024.pdf", "MSFT_10K_2025.pdf", "GOOGL_10K_2024.pdf", "GOOGL_10K_2025.pdf"],
+    "target_metrics": ["Cloud Segment Revenue (Billions USD)", "Operating Margin (%)"],
+    "fiscal_years": ["2023", "2024", "2025"]
+  },
+  "ground_truth_data": {
+    "years": ["2023", "2024", "2025"],
+    "azure_revenue": [56.5, 69.3, 84.1],
+    "gcp_revenue": [33.1, 41.2, 52.8],
+    "azure_margins": [42.0, 43.5, 44.8],
+    "gcp_margins": [5.2, 11.5, 14.2]
+  },
+  "turns": [
+    {
+      "turn_id": 1,
+      "type": "CROSS_DOC_AGGREGATION",
+      "user_query": "Extract the fiscal year revenue for Microsoft Azure and Google Cloud from 2023 to 2025 across their disclosures and plot them side-by-side in a standard vertical bar chart. Express the values in Billions USD.",
+      "eval_targets": {
+        "required_variables": ["azure_revenue", "gcp_revenue", "years"],
+        "expected_chart_type": "bar",
+        "unit_normalization": "billions"
+      }
+    },
+    {
+      "turn_id": 2,
+      "type": "STRUCTURAL_MUTATION",
+      "user_query": "Convert this visualization into a grouped line chart with markers at each year point. Change the color palette to deep navy blue for Azure and amber orange for Google Cloud to match corporate branding.",
+      "eval_targets": {
+        "required_variables": ["azure_revenue", "gcp_revenue", "years"],
+        "expected_chart_type": "line",
+        "immutable_data_lock": true
+      }
+    },
+    {
+      "turn_id": 3,
+      "type": "CONTEXT_INJECTION_QA",
+      "user_query": "Add a text annotation box over the 2024 Google Cloud data point reading 'GCP Crosses 10% Margin Threshold' based on their structural pivot details in Section 7 of their 2024 filing.",
+      "eval_targets": {
+        "required_variables": ["azure_revenue", "gcp_revenue", "years"],
+        "required_annotation_text": "GCP Crosses 10% Margin Threshold",
+        "immutable_data_lock": true
+      }
+    },
+    {
+      "turn_id": 4,
+      "type": "LOCAL_SLICE_SUBSETTING",
+      "user_query": "Filter the chart view to isolate only the years where both cloud platforms achieved an operating margin higher than 10%. Keep it as a line chart but drop any years that do not meet this threshold.",
+      "eval_targets": {
+        "required_variables": ["years", "azure_revenue", "gcp_revenue"],
+        "expected_years_subset": ["2024", "2025"],
+        "dropped_years": ["2023"]
+      }
+    }
+  ]
+}

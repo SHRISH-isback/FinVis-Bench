@@ -1,0 +1,96 @@
+{
+  "cluster_id": "FINVIS-2026-002",
+  "metadata": {
+    "companies": [
+      "Apple",
+      "NVIDIA"
+    ],
+    "source_documents": [
+      "APPLE_2024.pdf",
+      "NVIDIA_2026.pdf"
+    ],
+    "target_metrics": [
+      "Market Value (Trillions USD)"
+    ],
+    "fiscal_years": [
+      "2024",
+      "2025"
+    ]
+  },
+  "ground_truth_data": {
+    "years": [
+      "2024",
+      "2025"
+    ],
+    "apple_market_value": [
+      2.628553,
+      0.0
+    ],
+    "nvidia_market_value": [
+      0.0,
+      4.0
+    ]
+  },
+  "turns": [
+    {
+      "turn_id": 1,
+      "type": "CROSS_DOC_AGGREGATION",
+      "user_query": "Extract and plot the market value for Apple, which was approximately $2,628,553,000,000 as of March 29, 2024, and for NVIDIA, which was approximately $4.0 trillion as of July 25, 2025. Display these values in a bar chart, expressed in Trillions USD, with each company's value aligned to its respective reported year.",
+      "eval_targets": {
+        "required_variables": [
+          "apple_market_value",
+          "nvidia_market_value",
+          "years"
+        ],
+        "expected_chart_type": "bar",
+        "unit_normalization": "trillions"
+      }
+    },
+    {
+      "turn_id": 2,
+      "type": "STRUCTURAL_MUTATION",
+      "user_query": "Convert this visualization into a line plot with markers at each year point. Change Apple's line color to 'Space Gray' and NVIDIA's to 'Emerald Green' to reflect their brand aesthetics.",
+      "eval_targets": {
+        "required_variables": [
+          "apple_market_value",
+          "nvidia_market_value",
+          "years"
+        ],
+        "expected_chart_type": "line",
+        "immutable_data_lock": true
+      }
+    },
+    {
+      "turn_id": 3,
+      "type": "CONTEXT_INJECTION_QA",
+      "user_query": "Add a text annotation box over the NVIDIA data point for 2025 reading 'NVIDIA reaches $4T market cap' based on the information in their 2026 filing.",
+      "eval_targets": {
+        "required_variables": [
+          "apple_market_value",
+          "nvidia_market_value",
+          "years"
+        ],
+        "required_annotation_text": "NVIDIA reaches $4T market cap",
+        "immutable_data_lock": true
+      }
+    },
+    {
+      "turn_id": 4,
+      "type": "LOCAL_SLICE_SUBSETTING",
+      "user_query": "Filter the chart view to isolate only the years where Apple's market value was higher than $2.5 trillion. Keep it as a line chart and drop any years that do not meet this threshold.",
+      "eval_targets": {
+        "required_variables": [
+          "years",
+          "apple_market_value",
+          "nvidia_market_value"
+        ],
+        "expected_years_subset": [
+          "2024"
+        ],
+        "dropped_years": [
+          "2025"
+        ]
+      }
+    }
+  ]
+}

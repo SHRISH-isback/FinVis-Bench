@@ -1,0 +1,96 @@
+{
+  "cluster_id": "FINVIS-2026-005",
+  "metadata": {
+    "companies": [
+      "Microsoft"
+    ],
+    "source_documents": [
+      "alphabet_2024.pdf",
+      "MS_2024_3.pdf"
+    ],
+    "target_metrics": [
+      "Total Revenue (Millions USD)",
+      "Operating Income (Millions USD)"
+    ],
+    "fiscal_years": [
+      "2023",
+      "2024"
+    ]
+  },
+  "ground_truth_data": {
+    "years": [
+      "2023",
+      "2024"
+    ],
+    "microsoft_revenue": [
+      118537,
+      135217
+    ],
+    "microsoft_operating_income": [
+      53927,
+      62205
+    ]
+  },
+  "turns": [
+    {
+      "turn_id": 1,
+      "type": "CROSS_DOC_AGGREGATION",
+      "user_query": "Extract and plot the Total Revenue and Operating Income for Microsoft for the six months ended December 31, 2023 and 2024. Display values in millions USD using a standard vertical bar chart.",
+      "eval_targets": {
+        "required_variables": [
+          "microsoft_revenue",
+          "microsoft_operating_income",
+          "years"
+        ],
+        "expected_chart_type": "bar",
+        "unit_normalization": "millions"
+      }
+    },
+    {
+      "turn_id": 2,
+      "type": "STRUCTURAL_MUTATION",
+      "user_query": "Convert this visualization into a grouped line chart with markers at each year point. Change the line color for Total Revenue to a dark blue and Operating Income to a light blue.",
+      "eval_targets": {
+        "required_variables": [
+          "microsoft_revenue",
+          "microsoft_operating_income",
+          "years"
+        ],
+        "expected_chart_type": "line",
+        "immutable_data_lock": true
+      }
+    },
+    {
+      "turn_id": 3,
+      "type": "CONTEXT_INJECTION_QA",
+      "user_query": "Add a text annotation box over the 2024 Operating Income data point reading 'Strong H2 Growth' based on the management's discussion in the filing.",
+      "eval_targets": {
+        "required_variables": [
+          "microsoft_revenue",
+          "microsoft_operating_income",
+          "years"
+        ],
+        "required_annotation_text": "Strong H2 Growth",
+        "immutable_data_lock": true
+      }
+    },
+    {
+      "turn_id": 4,
+      "type": "LOCAL_SLICE_SUBSETTING",
+      "user_query": "Filter the chart view to isolate only the years where Microsoft's Total Revenue was higher than 130,000 million USD. Keep it as a line chart but drop any years that do not meet this threshold.",
+      "eval_targets": {
+        "required_variables": [
+          "years",
+          "microsoft_revenue",
+          "microsoft_operating_income"
+        ],
+        "expected_years_subset": [
+          "2024"
+        ],
+        "dropped_years": [
+          "2023"
+        ]
+      }
+    }
+  ]
+}

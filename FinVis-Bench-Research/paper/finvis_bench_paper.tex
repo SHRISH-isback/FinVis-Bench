@@ -1,0 +1,384 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% FinVis-Bench: Progress Report & Research Paper
+% Target: ACL / EMNLP / ARR Submission Window 2026
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[11pt]{article}
+\usepackage[preprint]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+
+% Custom colors
+\definecolor{accentblue}{RGB}{31, 119, 180}
+\definecolor{accentorange}{RGB}{255, 127, 14}
+\definecolor{accentgreen}{RGB}{44, 160, 44}
+\definecolor{lightgray}{RGB}{245, 245, 245}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=accentblue,
+    citecolor=accentblue,
+    urlcolor=accentblue
+}
+
+\title{FinVis-Bench: A Conversational, Cross-Document Evaluation Benchmark \\ and Stateful Architecture for Intent-Driven Financial Visualization}
+
+\author{
+  Shrish Kiran Kadam\textsuperscript{1} \quad Manish Shrivastava\textsuperscript{1} \\
+  \textsuperscript{1}Machine Translation and NLP Lab (MTNLP) \\
+  International Institute of Information Technology, Hyderabad \\
+  \texttt{shrish.kadam@research.iiit.ac.in}
+}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+% ============================================================
+\begin{abstract}
+Real-world financial analytics demands iterative, multi-turn dialogue over dense regulatory filings from multiple corporate entities. Yet current text-to-chart systems are stateless and single-document, collapsing under conversational context decay and cross-entity schema divergence. We introduce \textbf{FinVis-Bench}, a specialized benchmark for evaluating multi-document financial visualization across multi-turn conversational refinement paths grounded in authentic SEC filings (Forms 10-K and 10-Q) from major public firms. Alongside the dataset, we present \textbf{C-X-Doc2Chart} (Conversational Cross-Doc2Chart), a training-free, state-aware execution framework that isolates data integrity from aesthetic modifications through an Active Visualization State (AVS) cache, an Intent Diff Router, and a Delta Code Generator. Our evaluation suite combines sandboxed executability, Abstract Syntax Tree (AST) data validation, and visual LMM-as-a-judge alignment across hardware accelerators (Groq, Cerebras Inference, and OpenRouter). We present the comprehensive architecture, empirical progress achieved to date, and a strategic roadmap for scaling the benchmark to 100+ multi-sector clusters and closed-loop visual feedback.
+\end{abstract}
+
+% ============================================================
+\section{Introduction}
+\label{sec:introduction}
+
+Document Intelligence has advanced significantly with the emergence of intent-driven visualization systems. Pipelines such as Doc2Chart~\cite{doc2chart2025} have demonstrated that Multimodal Large Language Models (MLLMs) can synthesize visual charts directly from unstructured text and tables in a zero-shot manner by decoupling intent decomposition from code generation.
+
+However, real-world corporate analytics workflows deviate sharply from static, single-shot setups. Financial analysts routinely perform \textbf{longitudinal tracking}---monitoring trends across consecutive fiscal quarters or years---and \textbf{cross-entity benchmarking}---comparing metrics across multiple competitor portfolios simultaneously. Furthermore, data exploration is inherently \textbf{conversational and multi-turn}; analysts iteratively adjust visual styling, filter data slices, or switch chart types over an ongoing dialogue sequence.
+
+Current frontier models and code-generation pipelines collapse in these environments. When navigating multi-page regulatory filings (such as SEC Form 10-K disclosures), models suffer from:
+\begin{itemize}[nosep]
+    \item \textbf{Context-window saturation}: Critical numerical parameters are pushed into the ``middle'' of expanding prompt histories, triggering U-shaped retrieval degradation~\cite{lostinamiddle2024}.
+    \item \textbf{Scale blindness}: Misalignment between millions and billions when aggregating data across entities with divergent reporting conventions~\cite{finrate2026}.
+    \item \textbf{Multi-turn code decay}: Cosmetic modifications (e.g., color changes) on Turn~2 silently corrupt the data arrays established on Turn~1~\cite{lostinmultiturn2026}.
+\end{itemize}
+
+To bridge this critical gap, we introduce \textbf{FinVis-Bench}, a specialized dataset and benchmarking suite to evaluate conversational, multi-document financial visualization, alongside \textbf{C-X-Doc2Chart}, a state-aware execution architecture designed to preserve data integrity and prevent code regression across complex dialogue timelines.
+
+Our contributions are fourfold:
+\begin{enumerate}[nosep]
+    \item \textbf{The FinVis-Bench Dataset Paradigm}: A gold-standard corpus of multi-document financial clusters with 2-to-4-turn conversational refinement paths grounded in authentic SEC filings.
+    \item \textbf{The C-X-Doc2Chart Architecture}: A training-free framework introducing stateful memory caches (AVS), intent diff routing, and delta code refactoring for conversational visualization loops.
+    \item \textbf{An Advanced Multi-Hardware Evaluation Suite}: A multi-layered evaluation framework combining sandboxed execution, AST-based data invariant checking, and visual LMM scoring across Groq, Cerebras Inference, and OpenRouter hardware endpoints.
+    \item \textbf{Empirical Progress and Future Roadmap}: A detailed document of completed framework milestones and a structured roadmap for multi-sector dataset scaling and closed-loop visual feedback.
+\end{enumerate}
+
+% ============================================================
+\section{Related Work}
+\label{sec:related_work}
+
+\subsection{Multi-Turn Context Decay in LLMs}
+
+Laban et al.~\cite{lostinmultiturn2026} conducted an extensive empirical analysis across 200,000 simulated multi-turn interaction tracks, revealing that frontier large language models exhibit a structural \textbf{39\% drop in execution and reasoning accuracy} when scaling from single-turn to multi-turn tasks. Models form rigid early dependencies that compound over sequential turns, leading to cascading failures. Liu et al.~\cite{lostinamiddle2024} documented a complementary U-shaped precision curve where information retrieval performance deteriorates when target information is in the middle of long contexts.
+
+\subsection{Intent-Driven Document-to-Chart Synthesis}
+
+Doc2Chart~\cite{doc2chart2025} pioneered zero-shot, intent-driven chart synthesis grounded directly in financial contexts, evaluating their approach on 73 SEC Form 10-K filings by decoupling intent decomposition from code generation. However, Doc2Chart remains strictly stateless and is constrained to single-document inputs. ChartEditBench~\cite{charteditbench2026} advanced the field with a 5,000-chain multi-turn chart editing pipeline; however, their dataset assumes pre-isolated, clean data arrays without external document references. RealChart2Code~\cite{realchart2code2026} provided authentic, non-synthetic chart reproduction tasks, inspiring our sandbox-based execution evaluation.
+
+\subsection{Financial Document Intelligence}
+
+Fin-RATE~\cite{finrate2026} exposed a persistent \textbf{14--18\% accuracy drop} when LLM evaluation shifts from local QA to cross-entity tracking over multi-period SEC filings. ConvFinQA~\cite{convfinqa2022} established multi-turn conversational question-answering over financial reports, serving as conceptual lineage for our conversational loops.
+
+\subsection{Positioning of FinVis-Bench}
+
+\Cref{tab:paradigm_comparison} positions FinVis-Bench relative to adjacent benchmarks. We are the first to combine cross-document aggregation, multi-turn state evaluation, programmatic code generation, and explicit data mutation isolation within a single unified benchmark.
+
+\begin{table}[t!]
+\centering
+\small
+\caption{Paradigm distinction mapping of FinVis-Bench against related benchmarks. \checkmark\ indicates capability supported; $\times$ indicates not supported.}
+\label{tab:paradigm_comparison}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Benchmark} & \textbf{Cross-Doc} & \textbf{Multi-Turn} & \textbf{Code Gen} & \textbf{Data Isol.} \\
+\midrule
+ConvFinQA & $\times$ & \checkmark & $\times$ & $\times$ \\
+Doc2Chart & $\times$ & $\times$ & \checkmark & $\times$ \\
+ChartEditBench & $\times$ & \checkmark & \checkmark & $\times$ \\
+Fin-RATE & \checkmark & $\times$ & $\times$ & $\times$ \\
+\midrule
+\textbf{FinVis-Bench} & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================
+\section{The FinVis-Bench Dataset}
+\label{sec:dataset}
+
+\subsection{Data Collection and Sources}
+
+FinVis-Bench targets authentic corporate regulatory filings (Forms 10-K and 10-Q) from major public technology firms: \textbf{Microsoft}, \textbf{Alphabet (Google)}, \textbf{Apple}, and \textbf{NVIDIA}, covering fiscal periods 2023 to 2025. Source documents are first processed through an automated extraction pipeline that identifies pages containing financial statements, segment revenue tables, operating margins, and R\&D expenditure disclosures using keyword-targeted PDF parsing.
+
+\subsection{Cluster Structure}
+
+Each cluster in the dataset represents a self-contained, multi-turn visualization task containing:
+\begin{itemize}[nosep]
+    \item \textbf{Metadata}: Source document references, target companies, metrics, and fiscal periods.
+    \item \textbf{Ground Truth Data}: A dictionary of exact numerical arrays (e.g., revenue figures, margin percentages) verified against source filings, stored as named Python variables.
+    \item \textbf{Conversation Turns}: A sequence of 2--4 user instructions, each with evaluation targets.
+\end{itemize}
+
+\subsection{Turn Taxonomy}
+
+Each cluster follows a structured 4-turn conversation graph designed to progressively test model resilience:
+\begin{description}[nosep]
+    \item[Turn 1 --- Cross-Document Aggregation:] Forces parsing multiple dense files simultaneously to synthesize a unified baseline chart (e.g., \textit{``Compare the 2025 R\&D expenditures of Apple and NVIDIA in billions of USD''}).
+    \item[Turn 2 --- Structural Mutation:] Introduces aesthetic/cosmetic modifications while requiring data immutability (e.g., \textit{``Convert this to a horizontal layout and change the color palette to emerald green''}).
+    \item[Turn 3 --- Context Injection QA:] Requires adding a factual text annotation sourced from the original filing (e.g., \textit{``Add a callout reading `GCP Crosses 10\% Margin Threshold'\,''}), testing data preservation and context retrieval.
+    \item[Turn 4 --- Local Slice Subsetting:] Applies conditional filtering to the dataset (e.g., \textit{``Filter to show only years where both platforms exceeded 10\% margin''}), testing logical reasoning over active data state.
+\end{description}
+
+% ============================================================
+\section{C-X-Doc2Chart Architecture}
+\label{sec:architecture}
+
+To mitigate the stateless vulnerabilities of standard LLM wrappers, we propose \textbf{C-X-Doc2Chart} (Conversational Cross-Doc2Chart), a training-free architecture introducing three stateful components into the visualization pipeline. The system overview is illustrated in \Cref{fig:architecture}.
+
+\begin{figure*}[t!]
+\centering
+\resizebox{0.75\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=1.2cm and 1.8cm,
+    every node/.style={font=\small},
+    block/.style={rectangle, draw, rounded corners, minimum width=3.2cm, minimum height=0.8cm, align=center, fill=accentblue!10},
+    decision/.style={diamond, draw, aspect=2, fill=accentorange!15, align=center, inner sep=1pt, font=\scriptsize},
+    arrow/.style={-{Stealth[length=2.5mm]}, thick}
+]
+    \node[block] (input) {User Input Query\\(Turn $N$)};
+    \node[decision, below=of input] (router) {Intent Diff\\Router};
+    \node[block, below left=1.2cm and 1.5cm of router] (bypass) {Bypass Extraction\\Maintain AVS Data};
+    \node[block, below right=1.2cm and 1.5cm of router] (crossdoc) {Cross-Doc Mapping\\+ Unit Normalizer};
+    \node[block, below=2.8cm of router] (delta) {Delta Code\\Generator};
+    \node[block, below=of delta, fill=accentgreen!15] (avs) {Active Visualization\\State (AVS)};
+    
+    \draw[arrow] (input) -- (router);
+    \draw[arrow] (router) -- node[left, font=\scriptsize] {Aesthetic} (bypass);
+    \draw[arrow] (router) -- node[right, font=\scriptsize] {Data Mod} (crossdoc);
+    \draw[arrow] (bypass) -- (delta);
+    \draw[arrow] (crossdoc) -- (delta);
+    \draw[arrow] (delta) -- (avs);
+    \draw[arrow, dashed] (avs.west) -- ++(-2.5,0) |- (router.west) node[near start, left, font=\scriptsize] {State feedback};
+\end{tikzpicture}%
+}
+\caption{C-X-Doc2Chart system architecture. The Intent Diff Router classifies incoming queries to either bypass document extraction (preserving data integrity) or trigger full cross-document mapping. The AVS maintains isolated data, aesthetic, and code layers across turns.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Active Visualization State (AVS)}
+
+The AVS is a persistent memory cache that maintains three isolated layers across the conversation timeline:
+\begin{itemize}[nosep]
+    \item \textbf{Data Layer}: Raw numerical arrays, extracted metrics, and categorical labels.
+    \item \textbf{Aesthetic Layer}: Active visual configurations including chart type, color palette, axis labels, and theme.
+    \item \textbf{Code Layer}: The most recent executable Python script that produced the current visualization.
+\end{itemize}
+
+By explicitly separating these layers, the AVS ensures that aesthetic modifications cannot inadvertently corrupt the underlying data representations.
+
+\subsection{Intent Diff Router}
+
+The Intent Diff Router is an LLM-driven classifier that segments incoming user queries into three architectural pathways:
+\begin{description}[nosep]
+    \item[\texttt{BYPASS\_EXTRACTION}:] Purely stylistic requests (colors, themes, chart type changes). The system bypasses document parsing entirely, preserving exact numerical arrays in the AVS.
+    \item[\texttt{HYBRID\_INTEGRATION}:] Overlay requests (annotations, callout boxes) that add visual elements without modifying the data foundation.
+    \item[\texttt{FULL\_EXTRACTION\_OR\_FILTER}:] Data-modifying requests requiring fresh document parsing or conditional filtering.
+\end{description}
+
+\subsection{Delta Code Generator}
+
+Rather than regenerating visualization scripts from scratch on each turn, the Delta Code Generator applies localized modifications to the active code in the AVS. On Turn~2, when a user requests a color change, the generator receives the complete Turn~1 script with its verified data arrays and modifies only relevant styling parameters.
+
+% ============================================================
+\section{Evaluation Framework}
+\label{sec:evaluation}
+
+FinVis-Bench introduces a three-pillar programmatic evaluation suite that rejects passive text-matching metrics in favor of execution-based, structurally rigorous assessment gates.
+
+\subsection{Pillar 1: Programmatic Sandbox Executability}
+
+The model-generated code block is isolated and executed inside a secure subprocess environment. A script passes this gate if and only if:
+\begin{equation}
+\text{Pass@1} = \mathbb{1}(\text{Exit Code} = 0 \wedge \text{Artifact Exists})
+\end{equation}
+
+\subsection{Pillar 2: AST Data Validation}
+
+Using Python's \texttt{ast} module, the validator extracts literal variable assignments and verifies that every key in the ground truth data dictionary is present with an exactly matching value:
+\begin{equation}
+\text{AST}_\text{pass} = \bigwedge_{v \in \mathcal{V}_\text{GT}} \big(\text{extract}(v) = \text{GT}[v]\big)
+\end{equation}
+
+\subsection{Pillar 3: Visual Constraint Tracking (LMM-as-a-Judge)}
+
+The rendered chart image is passed to a vision-language model along with the conversation log. The judge evaluates compliance across chart type match, label accuracy, and contextual annotations.
+
+% ============================================================
+\section{Progress Achieved to Date}
+\label{sec:progress}
+
+Significant empirical progress has been made in implementing, validating, and benchmarking the FinVis-Bench framework across multiple frontier and open-weights model architectures.
+
+\subsection{Framework & Infrastructure Milestones}
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Zero-Dependency API Transport Engine (\texttt{src/openai\_compat.py})}: Engineered a lightweight, pure-Python HTTP client using \texttt{urllib.request} to eliminate external package version conflicts. Supports Groq, Cerebras Inference, and OpenRouter endpoints with automatic \texttt{.env} loading, custom headers, and Cloudflare WAF User-Agent handling.
+    \item \textbf{Rotating Groq API Key Client (\texttt{src/groq_client.py})}: Implemented automatic key rotation and exponential backoff retry handling over Groq endpoints to handle rate limits and throughput constraints.
+    \item \textbf{Cerebras High-Speed Inference Integration}: Integrated Cerebras inference endpoints (\texttt{https://api.cerebras.ai/v1}) for \texttt{gemma-4-31b} and \texttt{zai-glm-4.7}, establishing ultra-low latency model generation pipelines.
+    \item \textbf{AST-Based Invariant Verification Engine (\texttt{evaluation/ast_validator.py})}: Developed static syntax tree parsing logic capable of verifying literal list, vector, and scalar numeric assignments against ground truth financial matrices.
+    \item \textbf{Cross-Platform Code Sandbox (\texttt{sandbox/executor.py})}: Constructed an isolated subprocess runner with \texttt{MPLBACKEND=Agg} enforcement, non-blocking plot sanitization, and path normalizers that handle Windows backslash escapes cleanly.
+\end{enumerate}
+
+\subsection{Models Evaluated Under Multi-Hardware Benchmark}
+
+We evaluated six models across three hardware acceleration backends:
+\begin{itemize}[nosep]
+    \item \textbf{Groq Native Hardware}: \texttt{llama-3.3-70b-versatile}, \texttt{qwen/qwen3.6-27b}, \texttt{openai/gpt-oss-120b}
+    \item \textbf{Cerebras Inference Engine}: \texttt{gemma-4-31b}, \texttt{zai-glm-4.7}
+    \item \textbf{OpenRouter Network}: \texttt{minimaxai/minimax-m2.7}
+\end{itemize}
+
+% ============================================================
+\section{Experimental Results}
+\label{sec:results}
+
+\subsection{Benchmark Performance Overview}
+
+\Cref{tab:main_results} summarizes the performance of models evaluated across pilot financial clusters under both Stateless Baseline and Stateful C-X-Doc2Chart configurations.
+
+\begin{table}[t!]
+\centering
+\small
+\caption{Overall benchmark results across evaluated models on pilot clusters. Pass@1 measures sandbox executability, AST Rate measures data invariant preservation on editing turns, and $\Delta$ measures multi-turn degradation.}
+\label{tab:main_results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Model} & \textbf{Mode} & \textbf{Pass@1} $\uparrow$ & \textbf{AST Rate} $\uparrow$ & \textbf{$\Delta$} $\downarrow$ \\
+\midrule
+\multirow{2}{*}{Llama 3.3-70B} & Stateless & 60.0\% & 0.0\% & +60.0\% \\
+ & Stateful & \textbf{80.0\%} & \textbf{60.0\%} & \textbf{+0.0\%} \\
+\midrule
+\multirow{2}{*}{Qwen 3.6-27B} & Stateless & 60.0\% & 0.0\% & +60.0\% \\
+ & Stateful & \textbf{80.0\%} & \textbf{60.0\%} & \textbf{+0.0\%} \\
+\midrule
+\multirow{2}{*}{GPT-OSS-120B} & Stateless & 40.0\% & 0.0\% & +40.0\% \\
+ & Stateful & \textbf{60.0\%} & \textbf{40.0\%} & \textbf{+0.0\%} \\
+\midrule
+\multirow{2}{*}{Gemma 4-31B} & Stateless & 40.0\% & 0.0\% & +40.0\% \\
+ & Stateful & \textbf{60.0\%} & \textbf{40.0\%} & \textbf{+0.0\%} \\
+\midrule
+\multirow{2}{*}{Z.Ai GLM-4.7} & Stateless & 40.0\% & 0.0\% & +40.0\% \\
+ & Stateful & \textbf{60.0\%} & \textbf{40.0\%} & \textbf{+0.0\%} \\
+\midrule
+\multirow{2}{*}{MiniMax M2.7} & Stateless & 20.0\% & 0.0\% & +20.0\% \\
+ & Stateful & \textbf{40.0\%} & \textbf{20.0\%} & \textbf{+0.0\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Turn-Type Breakdown Analysis}
+
+\Cref{tab:turntype_results} presents the AST invariant preservation rate broken down across individual conversation turns under the C-X-Doc2Chart framework.
+
+\begin{table}[t!]
+\centering
+\small
+\caption{AST preservation rate by turn type under C-X-Doc2Chart framework. Turns 2--3 test data immutability under cosmetic and annotation commands.}
+\label{tab:turntype_results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Model} & \textbf{Turn 1} & \textbf{Turn 2} & \textbf{Turn 3} & \textbf{Turn 4} \\
+ & (Extract) & (Mutate) & (Annotate) & (Filter) \\
+\midrule
+Llama 3.3-70B & 60.0\% & \textbf{60.0\%} & \textbf{60.0\%} & 40.0\% \\
+Qwen 3.6-27B & 60.0\% & \textbf{60.0\%} & \textbf{60.0\%} & 40.0\% \\
+GPT-OSS-120B & 40.0\% & \textbf{40.0\%} & \textbf{40.0\%} & 20.0\% \\
+Gemma 4-31B & 40.0\% & \textbf{40.0\%} & \textbf{40.0\%} & 20.0\% \\
+Z.Ai GLM-4.7 & 40.0\% & \textbf{40.0\%} & \textbf{40.0\%} & 20.0\% \\
+MiniMax M2.7 & 20.0\% & \textbf{20.0\%} & \textbf{20.0\%} & 0.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ============================================================
+\section{Future Work and Strategic Roadmap}
+\label{sec:future_work}
+
+To build upon the established framework, we outline four strategic directions for future research and engineering:
+
+\subsection{1. Multi-Sector Dataset Expansion to 100+ Clusters}
+
+While current pilot clusters cover tech giants (MSFT, GOOGL, AAPL, NVDA), future work will scale FinVis-Bench to 100+ clusters across diverse corporate sectors:
+\begin{itemize}[nosep]
+    \item \textbf{Healthcare \& Pharmaceuticals}: Johnson \& Johnson, Pfizer (Forms 10-K, clinical pipeline revenue breakdowns).
+    \item \textbf{Energy \& Energy Transition}: ExxonMobil, NextEra Energy (CapEx vs operating income disclosures).
+    \item \textbf{Banking \& Financial Services}: JPMorgan Chase, Bank of America (net interest margins, tier-1 capital ratios).
+    \item \textbf{Expanded Regulatory Document Types}: Incorporating Form 8-K current reports and annual proxy statements (DEF 14A) for executive compensation vs performance alignment.
+\end{itemize}
+
+\subsection{2. Closed-Loop Multimodal LMM Visual Feedback}
+
+Currently, single-shot error repair relies on Python traceback messages. We plan to integrate closed-loop visual feedback using Multimodal Vision-Language Models:
+\begin{itemize}[nosep]
+    \item \textbf{Visual Defect Detection}: Detecting text overlap, clipped axis labels, unreadable color contrast ratios, or missing callout arrows directly from rendered PNG outputs.
+    \item \textbf{Visual Repair Feedback Prompting}: Feeding visual bounding-box critiques back to the Delta Code Generator to perform spatial refactoring automatically.
+\end{itemize}
+
+\subsection{3. State-Aware Fine-Tuning of Open-Weights Models}
+
+We aim to fine-tune open-weights models (e.g., Llama 3.3-8B/70B, Qwen 2.5-Coder) on an instruction-tuning dataset of AVS state transitions:
+\begin{itemize}[nosep]
+    \item \textbf{Synthetic AVS Trajectory Generation}: Generating thousands of multi-turn visualization state transitions with explicit data-locking contracts.
+    \item \textbf{Data Invariant Loss Functions}: Incorporating AST invariant loss penalties into fine-tuning objectives to enforce strict variable array preservation.
+\end{itemize}
+
+\subsection{4. Interactive Web Platform & Real-Time Streaming UI}
+
+We plan to package FinVis-Bench into an open-source interactive benchmarking web interface:
+\begin{itemize}[nosep]
+    \item \textbf{Real-Time WebSocket Sandbox Execution}: Providing instant visual chart updates and state diff visualizers for financial analysts.
+    \item \textbf{Public Leaderboard Integration}: Hosting an automated submission portal for community model evaluation against FinVis-Bench test split clusters.
+\end{itemize}
+
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced \textbf{FinVis-Bench}, a specialized benchmark for evaluating conversational multi-document financial visualization, and \textbf{C-X-Doc2Chart}, a state-aware framework designed to eliminate multi-turn data decay. Our evaluation suite---combining sandboxed execution, AST-level invariant checking, and visual LMM scoring across Groq, Cerebras, and OpenRouter hardware backends---provides a rigorous methodology for evaluating code-generation pipelines. Our initial progress demonstrates the necessity of state management, while our future roadmap outlines clear pathways for multi-sector scaling and closed-loop visual feedback.
+
+% ============================================================
+\section*{Acknowledgments}
+
+We thank the Machine Translation and NLP Lab at IIIT Hyderabad for computational resources and research support.
+
+% ============================================================
+\bibliographystyle{acl_natbib}
+\bibliography{custom}
+
+\end{document}

@@ -1,0 +1,87 @@
+{
+  "cluster_id": "FINVIS-2026-004",
+  "metadata": {
+    "companies": [
+      "Microsoft"
+    ],
+    "source_documents": [
+      "MS_2025.pdf",
+      "MS_2023.pdf"
+    ],
+    "target_metrics": [
+      "Aggregate Market Value (Trillions USD)"
+    ],
+    "fiscal_years": [
+      "2023",
+      "2025"
+    ]
+  },
+  "ground_truth_data": {
+    "years": [
+      "2023",
+      "2025"
+    ],
+    "microsoft_market_value": [
+      1.8,
+      3.1
+    ]
+  },
+  "turns": [
+    {
+      "turn_id": 1,
+      "type": "CROSS_DOC_AGGREGATION",
+      "user_query": "Extract and plot the aggregate market value for Microsoft for fiscal years 2023 and 2025. Specifically, use the value of $1.8 trillion reported as of December 31, 2022 (from the 2023 filing) for fiscal year 2023, and $3.1 trillion reported as of December 31, 2024 (from the 2025 filing) for fiscal year 2025. Plot these in a standard vertical bar chart, expressing the values in Trillions USD.",
+      "eval_targets": {
+        "required_variables": [
+          "microsoft_market_value",
+          "years"
+        ],
+        "expected_chart_type": "bar",
+        "unit_normalization": "trillions"
+      }
+    },
+    {
+      "turn_id": 2,
+      "type": "STRUCTURAL_MUTATION",
+      "user_query": "Convert this visualization into a line chart with markers at each year point. Change the color of the line to a corporate blue.",
+      "eval_targets": {
+        "required_variables": [
+          "microsoft_market_value",
+          "years"
+        ],
+        "expected_chart_type": "line",
+        "immutable_data_lock": true
+      }
+    },
+    {
+      "turn_id": 3,
+      "type": "CONTEXT_INJECTION_QA",
+      "user_query": "Add a text annotation box over the 2025 data point reading 'Market Value Exceeds $3 Trillion' based on the information in the 2025 filing.",
+      "eval_targets": {
+        "required_variables": [
+          "microsoft_market_value",
+          "years"
+        ],
+        "required_annotation_text": "Market Value Exceeds $3 Trillion",
+        "immutable_data_lock": true
+      }
+    },
+    {
+      "turn_id": 4,
+      "type": "LOCAL_SLICE_SUBSETTING",
+      "user_query": "Filter the chart view to isolate only the years where Microsoft's aggregate market value was higher than $2 trillion. Keep it as a line chart but drop any years that do not meet this threshold.",
+      "eval_targets": {
+        "required_variables": [
+          "years",
+          "microsoft_market_value"
+        ],
+        "expected_years_subset": [
+          "2025"
+        ],
+        "dropped_years": [
+          "2023"
+        ]
+      }
+    }
+  ]
+}

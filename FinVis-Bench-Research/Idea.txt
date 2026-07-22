@@ -1,0 +1,1 @@
+my maingoal is to create benchmark for doc2chart limitations , for that i need to create new dataset , newarchitecutre and better &new evalaution stratergies. also i can or may use ideas from ohter papers which u previousyl shared and were related to my work.

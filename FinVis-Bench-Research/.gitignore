@@ -1,0 +1,13 @@
+# Secrets and Keys
+.env
+
+# Python caching & environments
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Evaluation outputs
+outputs/
+_sandbox_exec_target.py
+chart.png
