@@ -1,7 +1,3 @@
-Here is your finalized, publication-grade research proposal. This version is mathematically rigorous, seamlessly incorporates the landmark findings of **ICLR 2026** and **Fin-RATE (2026)**, and formats your ideas to target the **August ARR submission window**.
-
----
-
 # Research Proposal
 
 **Project Title:** FinVis-Bench: A Conversational, Cross-Document Evaluation Benchmark and Framework for Intent-Driven Financial Visualization
