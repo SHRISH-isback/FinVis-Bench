@@ -8,8 +8,6 @@
 
 **Affiliation:** Machine Translation and NLP (MTNLP) Lab, International Institute of Information Technology (IIIT), Hyderabad
 
-**Target Venue:** August ARR (ACL Rolling Review) Submission Window
-
 ---
 
 ## 1. Introduction & Motivation
